@@ -1,8 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { EMPTY } from 'rxjs';
 import { AppComponent } from './app.component';
+import { routes } from './app.routes';
 import { BusinessOrganisationService } from './business-organisations';
 import { PtSituation } from './siri-sx/models';
 import { situationXml } from './siri-sx/models/situation-test-fixture';
@@ -14,6 +17,7 @@ describe('AppComponent', () => {
       imports: [AppComponent],
       providers: [
         provideHttpClient(),
+        provideRouter(routes),
         {
           provide: SiriSxStreamService,
           useValue: {
@@ -44,6 +48,33 @@ describe('AppComponent', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('.app-header h1')?.textContent).toContain('SIRI-SX Browser');
+  });
+
+  it('filters setup by the action owner from the URL as the feed loads', async () => {
+    const ownerRef = 'ch:1:sboid:100104';
+    const harness = await RouterTestingHarness.create(`/setup?owner=${ownerRef}`);
+    const page = harness.routeNativeElement!;
+    const owner = page.querySelector('#filter-owner')!;
+    const messageCount = () => page.querySelector('[aria-label="Situation messages"]')?.textContent;
+    expect(owner.textContent).toContain(`${ownerRef} (0)`);
+
+    const store = TestBed.inject(PtSituationStore);
+    store.enqueue(PtSituation.initFromXml(situationXml('other-owner')));
+    store.flush();
+    harness.detectChanges();
+    expect(owner.textContent).toContain(`${ownerRef} (0)`);
+    expect(messageCount()).toContain('0 of 1 messages');
+
+    store.enqueue(PtSituation.initFromXml(situationXml('requested-owner').replace('owner-1', ownerRef)));
+    store.flush();
+    harness.detectChanges();
+    expect(owner.textContent).toContain(`${ownerRef} (1)`);
+    expect(store.selected()?.id).toBe('requested-owner');
+    expect(messageCount()).toContain('1 of 2 messages');
+
+    await harness.navigateByUrl('/setup?owner=owner-1');
+    expect(owner.textContent).toContain('owner-1 (1)');
+    expect(store.selected()?.id).toBe('other-owner');
   });
 
   it('searches action owners independently of the line operator filter', () => {
