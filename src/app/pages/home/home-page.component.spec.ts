@@ -153,6 +153,7 @@ describe('HomePageComponent', () => {
 
     const card = (fixture.nativeElement as HTMLElement).querySelector('.message-card');
     expect(card?.textContent).toContain('Mittlere Nachricht');
+    expect(card?.textContent).toContain('Mittlere Bemerkung');
     expect(card?.textContent).not.toContain('Grosse Nachricht');
   });
 
@@ -283,7 +284,8 @@ function situationWithTextSizes(): PtSituation {
         ...base.content,
         medium: {
           ...base.content.large!,
-          summary: { de: 'Mittlere Nachricht' }
+          summary: { de: 'Mittlere Nachricht' },
+          remark: { de: 'Mittlere Bemerkung' }
         }
       }
     }]

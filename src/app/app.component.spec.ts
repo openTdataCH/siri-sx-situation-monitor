@@ -46,6 +46,41 @@ describe('AppComponent', () => {
     expect(element.querySelector('.app-header h1')?.textContent).toContain('SIRI-SX Browser');
   });
 
+  it('renders RemarkContent for the selected passenger message size and language', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    const xml = new DOMParser().parseFromString(situationXml(), 'application/xml');
+    const mediumContent = Array.from(xml.querySelectorAll('TextualContent'))
+      .find((content) => content.querySelector('TextualContentSize')?.textContent === 'M')!;
+    mediumContent.insertAdjacentHTML('beforeend', `
+      <RemarkContent>
+        <Remark xml:lang="DE">Züge sind gut ausgelastet.</Remark>
+        <Remark xml:lang="FR">Les trains sont très fréquentés.</Remark>
+      </RemarkContent>
+    `);
+    const store = TestBed.inject(PtSituationStore);
+    store.enqueue(PtSituation.initFromXml(new XMLSerializer().serializeToString(xml)));
+    store.flush();
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const passengerText = () => element.querySelector('.passenger-text')!.textContent;
+    expect(passengerText()).not.toContain('Remark');
+
+    const size = element.querySelector<HTMLSelectElement>('#filter-message-size')!;
+    size.value = 'medium';
+    size.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(passengerText()).toContain('Remark');
+    expect(passengerText()).toContain('Züge sind gut ausgelastet.');
+
+    const language = element.querySelector<HTMLSelectElement>('#filter-language')!;
+    language.value = 'fr';
+    language.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(passengerText()).toContain('Les trains sont très fréquentés.');
+  });
+
   it('filters individual perspectives across combinations and retains exact matches', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();

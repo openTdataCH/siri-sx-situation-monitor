@@ -763,6 +763,9 @@
                           @if (localized(content.recommendation)) {
                             <div class="passenger-text-row"><dt>Recommendation</dt><dd>{{ localized(content.recommendation) }}</dd></div>
                           }
+                          @if (localized(content.remark); as value) {
+                            <div class="passenger-text-row"><dt>Remark</dt><dd>{{ value }}</dd></div>
+                          }
                           @if (content.infoLinks.length > 0) {
                             <div class="passenger-text-row">
                               <dt>InfoLink</dt>
