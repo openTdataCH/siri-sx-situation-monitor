@@ -1,0 +1,40 @@
+:host {
+  display: block;
+  position: relative;
+}
+
+.select-popup {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  z-index: 1010;
+  inset-inline-start: 0;
+  top: calc(100% + 0.25rem);
+  inline-size: max-content;
+  min-inline-size: 100%;
+}
+
+.select-options {
+  --option-padding-y: 0.3rem;
+  max-block-size: calc(10 * (1lh + 2 * var(--option-padding-y)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.select-option {
+  padding: var(--option-padding-y) 0.6rem;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.select-option[aria-selected='true'] {
+  font-weight: 600;
+}
+
+.select-option:hover,
+.select-option.active {
+  background: var(--bs-primary-bg-subtle);
+}
