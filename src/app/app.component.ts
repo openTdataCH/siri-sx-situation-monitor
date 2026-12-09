@@ -1,6 +1,6 @@
 import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
 import { NgTemplateOutlet } from '@angular/common';
-import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, Injector, input, OnInit, signal, viewChild } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, Injector, input, linkedSignal, OnInit, signal, viewChild } from '@angular/core';
 import { Subscription } from 'rxjs';
 
 import { SearchableSelectComponent } from './searchable-select.component';
@@ -47,6 +47,7 @@ const MAX_SITUATIONS = 10000;
 })
 export class AppComponent implements OnInit {
   public readonly viewMode = input<'browser' | 'timeline'>('browser');
+  public readonly initialOwner = input('');
   protected readonly timelineGridCellWidth = TIMELINE_GRID_CELL_WIDTH;
   protected readonly timelineGridHours = signal<number>(TIMELINE_GRID_HOURS);
   protected readonly timelineGridOptions = TIMELINE_GRID_OPTIONS;
@@ -76,7 +77,7 @@ export class AppComponent implements OnInit {
   protected readonly priorityFilter = signal<number | null>(null);
   protected readonly operatorFilter = signal('');
   protected readonly noLineOperatorValue = '__no_line_operator__';
-  protected readonly ownerFilter = signal('');
+  protected readonly ownerFilter = linkedSignal(this.initialOwner);
   protected readonly sourceFilter = signal('');
   protected readonly causeFilter = signal('');
   protected readonly scopeTypeFilter = signal('');
@@ -314,10 +315,21 @@ export class AppComponent implements OnInit {
       .sort((left, right) => left.label.localeCompare(right.label, language));
   });
 
-  protected readonly actionOwnerChoices = computed(() => [
-    { ref: '', label: 'All action owners', situationCount: this.ownerFacetItems().length },
-    ...this.ownerOptions()
-  ]);
+  protected readonly actionOwnerChoices = computed(() => {
+    const options = [
+      { ref: '', label: 'All action owners', situationCount: this.ownerFacetItems().length },
+      ...this.ownerOptions()
+    ];
+    const selectedOwner = this.ownerFilter();
+    if (selectedOwner && !options.some((option) => option.ref === selectedOwner)) {
+      options.push({
+        ref: selectedOwner,
+        label: this.businessOrganisations.displayName(selectedOwner, this.language()),
+        situationCount: 0
+      });
+    }
+    return options;
+  });
 
   protected readonly sourceOptions = computed(() => {
     const counts = new Map<string, number>();
@@ -722,7 +734,7 @@ export class AppComponent implements OnInit {
       }
 
       const owner = this.ownerFilter();
-      if (owner && !this.ownerOptions().some((option) => option.ref === owner)) {
+      if (owner && owner !== this.initialOwner() && !this.ownerOptions().some((option) => option.ref === owner)) {
         this.ownerFilter.set('');
         changed = true;
       }
