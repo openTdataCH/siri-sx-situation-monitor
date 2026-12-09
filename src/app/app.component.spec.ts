@@ -46,6 +46,35 @@ describe('AppComponent', () => {
     expect(element.querySelector('.app-header h1')?.textContent).toContain('SIRI-SX Browser');
   });
 
+  it('searches action owners independently of the line operator filter', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    const store = TestBed.inject(PtSituationStore);
+    store.enqueue(PtSituation.initFromXml(situationXml('first')));
+    store.enqueue(PtSituation.initFromXml(situationXml('second').replace('owner-1', 'owner-2')));
+    store.flush();
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const owner = element.querySelector<HTMLButtonElement>('#filter-owner')!;
+    expect(owner.textContent).toContain('All action owners (2)');
+    owner.click();
+    fixture.detectChanges();
+    const search = element.querySelector<HTMLInputElement>('input[aria-controls="filter-owner-options"]')!;
+    search.value = 'OWNER-2';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(element.querySelectorAll('#filter-owner-options [role="option"]')).toHaveSize(1);
+    expect(search.getAttribute('aria-activedescendant')).toBe('filter-owner-option-0');
+    expect(fixture.componentInstance['filteredItems']()).toHaveSize(2);
+
+    search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    fixture.detectChanges();
+    expect(owner.textContent).toContain('owner-2 (1)');
+    expect(fixture.componentInstance['filteredItems']().map((item) => item.id)).toEqual(['second']);
+    expect(fixture.componentInstance['operatorFilter']()).toBe('');
+  });
+
   it('renders RemarkContent for the selected passenger message size and language', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
