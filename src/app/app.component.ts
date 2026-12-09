@@ -3,6 +3,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, Injector, input, OnInit, signal, viewChild } from '@angular/core';
 import { Subscription } from 'rxjs';
 
+import { SearchableSelectComponent } from './searchable-select.component';
 import { SituationXmlComponent } from './siri-sx/components/situation-xml.component';
 import { BusinessOrganisationService } from './business-organisations';
 import {
@@ -39,7 +40,7 @@ const MAX_SITUATIONS = 10000;
 
 @Component({
   selector: 'app-siri-sx-browser',
-  imports: [ScrollingModule, NgTemplateOutlet, SituationXmlComponent],
+  imports: [ScrollingModule, NgTemplateOutlet, SituationXmlComponent, SearchableSelectComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -285,6 +286,16 @@ export class AppComponent implements OnInit {
     this.operatorFacetItems().filter((item) => item.affectedOperatorRefs.length === 0).length
   );
 
+  protected readonly lineOperatorChoices = computed(() => [
+    { ref: '', label: 'All line operators', situationCount: this.operatorFacetSituationCount() },
+    {
+      ref: this.noLineOperatorValue,
+      label: 'No line operator',
+      situationCount: this.noLineOperatorSituationCount()
+    },
+    ...this.operatorOptions()
+  ]);
+
   protected readonly ownerOptions = computed(() => {
     const counts = new Map<string, number>();
     const language = this.language();
@@ -302,6 +313,11 @@ export class AppComponent implements OnInit {
       }))
       .sort((left, right) => left.label.localeCompare(right.label, language));
   });
+
+  protected readonly actionOwnerChoices = computed(() => [
+    { ref: '', label: 'All action owners', situationCount: this.ownerFacetItems().length },
+    ...this.ownerOptions()
+  ]);
 
   protected readonly sourceOptions = computed(() => {
     const counts = new Map<string, number>();
@@ -629,13 +645,13 @@ export class AppComponent implements OnInit {
     }
   }
 
-  protected updateOperator(event: Event): void {
-    this.operatorFilter.set((event.target as HTMLSelectElement).value);
+  protected updateOperator(ref: string): void {
+    this.operatorFilter.set(ref);
     this.reconcileFacetSelections();
   }
 
-  protected updateOwner(event: Event): void {
-    this.ownerFilter.set((event.target as HTMLSelectElement).value);
+  protected updateOwner(ref: string): void {
+    this.ownerFilter.set(ref);
     this.reconcileFacetSelections();
   }
 

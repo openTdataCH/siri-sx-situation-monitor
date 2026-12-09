@@ -40,6 +40,9 @@
               @if (localized(passengerContent.recommendation); as value) {
                 <li>{{ value }}</li>
               }
+              @if (localized(passengerContent.remark); as value) {
+                <li>{{ value }}</li>
+              }
               @if (passengerContent.infoLinks.length > 0) {
                 <li>
                   @for (link of passengerContent.infoLinks; track link.uri; let last = $last) {

@@ -130,36 +130,25 @@
       </div>
 
       <div class="filter-field operator-select">
-        <label class="filter-label" for="filter-operator">Line operator</label>
-        <select
-          id="filter-operator"
-          class="form-select form-select-sm"
-          aria-label="Filter by operator"
+        <label id="filter-operator-label" class="filter-label" for="filter-operator">Line operator</label>
+        <app-searchable-select
+          controlId="filter-operator"
+          optionName="line operators"
+          [options]="lineOperatorChoices()"
           [value]="operatorFilter()"
-          (change)="updateOperator($event)"
-        >
-          <option value="">All line operators ({{ operatorFacetSituationCount() }})</option>
-          <option [value]="noLineOperatorValue">No line operator ({{ noLineOperatorSituationCount() }})</option>
-          @for (operator of operatorOptions(); track operator.ref) {
-            <option [value]="operator.ref">{{ operator.label }} ({{ operator.situationCount }})</option>
-          }
-        </select>
+          (valueChange)="updateOperator($event)"
+        />
       </div>
 
       <div class="filter-field owner-select">
-        <label class="filter-label" for="filter-owner">Action owner</label>
-        <select
-          id="filter-owner"
-          class="form-select form-select-sm"
-          aria-label="Filter by action owner"
+        <label id="filter-owner-label" class="filter-label" for="filter-owner">Action owner</label>
+        <app-searchable-select
+          controlId="filter-owner"
+          optionName="action owners"
+          [options]="actionOwnerChoices()"
           [value]="ownerFilter()"
-          (change)="updateOwner($event)"
-        >
-          <option value="">All action owners ({{ ownerFacetItems().length }})</option>
-          @for (owner of ownerOptions(); track owner.ref) {
-            <option [value]="owner.ref">{{ owner.label }} ({{ owner.situationCount }})</option>
-          }
-        </select>
+          (valueChange)="updateOwner($event)"
+        />
       </div>
 
       <div class="filter-field source-select">
@@ -763,6 +752,9 @@
                           @if (localized(content.recommendation)) {
                             <div class="passenger-text-row"><dt>Recommendation</dt><dd>{{ localized(content.recommendation) }}</dd></div>
                           }
+                          @if (localized(content.remark); as value) {
+                            <div class="passenger-text-row"><dt>Remark</dt><dd>{{ value }}</dd></div>
+                          }
                           @if (content.infoLinks.length > 0) {
                             <div class="passenger-text-row">
                               <dt>InfoLink</dt>
@@ -822,6 +814,13 @@
         target="_blank"
         rel="noopener noreferrer"
       >Source code</a>
+      <span aria-hidden="true">·</span>
+      <a
+        class="link-light"
+        href="https://opentransportdata.swiss/en/cookbook/event-cookbook/siri-sx/"
+        target="_blank"
+        rel="noopener noreferrer"
+      >SIRI-SX Cookbook</a>
       <span aria-hidden="true">·</span>
       @if (buildInfo && buildCommitUrl && buildTimeLabel) {
         <a

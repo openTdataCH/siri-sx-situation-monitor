@@ -1,0 +1,88 @@
+@let id = controlId();
+@let labelId = id + '-label';
+@let valueId = id + '-value';
+@let listId = id + '-options';
+
+<button
+  #trigger
+  [id]="id"
+  type="button"
+  class="form-select form-select-sm text-start"
+  aria-haspopup="listbox"
+  [attr.aria-labelledby]="labelId + ' ' + valueId"
+  [attr.aria-expanded]="open()"
+  [attr.aria-controls]="open() ? listId : null"
+  (click)="toggle()"
+  (keydown.arrowdown)="openFromKeyboard($event)"
+  (keydown.arrowup)="openFromKeyboard($event)"
+>
+  <span [id]="valueId" class="d-block text-truncate">
+    @if (selectedOption(); as option) {
+      {{ option.label }} ({{ option.situationCount }})
+    }
+  </span>
+</button>
+
+@if (open()) {
+  @let searchLabel = 'Search ' + optionName();
+  <div
+    class="select-popup border rounded bg-white shadow"
+    [style.max-inline-size.px]="popupMaxSize()?.width"
+    [style.max-block-size.px]="popupMaxSize()?.height"
+  >
+    <div class="p-2 flex-shrink-0">
+      <input
+        #search
+        type="search"
+        class="form-control form-control-sm"
+        [placeholder]="searchLabel"
+        [attr.aria-label]="searchLabel"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded="true"
+        [attr.aria-controls]="listId"
+        [attr.aria-activedescendant]="activeIndex() < 0 ? null : id + '-option-' + activeIndex()"
+        (input)="updateQuery(search.value)"
+        (keydown)="handleSearchKey($event)"
+      >
+    </div>
+    <ul
+      #optionList
+      [id]="listId"
+      class="select-options list-unstyled mb-0"
+      role="listbox"
+      [attr.aria-labelledby]="labelId"
+      (scroll)="updateScrollHint(optionList)"
+    >
+      @for (option of visibleOptions(); track option.ref) {
+        <li
+          #optionElement
+          class="select-option"
+          role="option"
+          [id]="id + '-option-' + $index"
+          [attr.aria-selected]="option.ref === value()"
+          [class.active]="$index === activeIndex()"
+          (mousedown)="$event.preventDefault()"
+          (click)="select(option.ref)"
+        >{{ option.label }} ({{ option.situationCount }})</li>
+      }
+    </ul>
+    @let rowCount = visibleOptions().length;
+    @let totalRows = options().length;
+    @if (!rowCount) {
+      <div class="small text-secondary px-2 pb-2">No matching {{ optionName() }}.</div>
+    }
+    <div class="d-flex flex-wrap justify-content-between gap-2 flex-shrink-0 border-top bg-light small text-secondary px-2 py-1">
+      <span role="status">
+        @if (rowCount === totalRows) {
+          {{ rowCount }} {{ rowCount === 1 ? 'row' : 'rows' }}
+        } @else {
+          {{ rowCount }} of {{ totalRows }} rows
+        }
+      </span>
+      @if (hasMoreRowsBelow()) {
+        <span>Scroll for more</span>
+      }
+    </div>
+  </div>
+}

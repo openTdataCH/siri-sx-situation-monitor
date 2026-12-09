@@ -46,6 +46,70 @@ describe('AppComponent', () => {
     expect(element.querySelector('.app-header h1')?.textContent).toContain('SIRI-SX Browser');
   });
 
+  it('searches action owners independently of the line operator filter', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    const store = TestBed.inject(PtSituationStore);
+    store.enqueue(PtSituation.initFromXml(situationXml('first')));
+    store.enqueue(PtSituation.initFromXml(situationXml('second').replace('owner-1', 'owner-2')));
+    store.flush();
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const owner = element.querySelector<HTMLButtonElement>('#filter-owner')!;
+    expect(owner.textContent).toContain('All action owners (2)');
+    owner.click();
+    fixture.detectChanges();
+    const search = element.querySelector<HTMLInputElement>('input[aria-controls="filter-owner-options"]')!;
+    search.value = 'OWNER-2';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(element.querySelectorAll('#filter-owner-options [role="option"]')).toHaveSize(1);
+    expect(search.getAttribute('aria-activedescendant')).toBe('filter-owner-option-0');
+    expect(fixture.componentInstance['filteredItems']()).toHaveSize(2);
+
+    search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    fixture.detectChanges();
+    expect(owner.textContent).toContain('owner-2 (1)');
+    expect(fixture.componentInstance['filteredItems']().map((item) => item.id)).toEqual(['second']);
+    expect(fixture.componentInstance['operatorFilter']()).toBe('');
+  });
+
+  it('renders RemarkContent for the selected passenger message size and language', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    const xml = new DOMParser().parseFromString(situationXml(), 'application/xml');
+    const mediumContent = Array.from(xml.querySelectorAll('TextualContent'))
+      .find((content) => content.querySelector('TextualContentSize')?.textContent === 'M')!;
+    mediumContent.insertAdjacentHTML('beforeend', `
+      <RemarkContent>
+        <Remark xml:lang="DE">Züge sind gut ausgelastet.</Remark>
+        <Remark xml:lang="FR">Les trains sont très fréquentés.</Remark>
+      </RemarkContent>
+    `);
+    const store = TestBed.inject(PtSituationStore);
+    store.enqueue(PtSituation.initFromXml(new XMLSerializer().serializeToString(xml)));
+    store.flush();
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const passengerText = () => element.querySelector('.passenger-text')!.textContent;
+    expect(passengerText()).not.toContain('Remark');
+
+    const size = element.querySelector<HTMLSelectElement>('#filter-message-size')!;
+    size.value = 'medium';
+    size.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(passengerText()).toContain('Remark');
+    expect(passengerText()).toContain('Züge sind gut ausgelastet.');
+
+    const language = element.querySelector<HTMLSelectElement>('#filter-language')!;
+    language.value = 'fr';
+    language.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(passengerText()).toContain('Les trains sont très fréquentés.');
+  });
+
   it('filters individual perspectives across combinations and retains exact matches', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
