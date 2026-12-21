@@ -13,44 +13,32 @@
     </div>
   } @else {
     @for (message of messages(); track message.key) {
+      @let heading = title(message);
       <article class="card message-card mb-3">
         <div class="card-body">
           <h2 class="card-title h5">
-            {{ title(message) }}
+            {{ heading }}
             @if (!message.situation.planned) {
               <span class="badge text-bg-warning ms-1">Unplanned</span>
             }
           </h2>
 
           @if (content(message); as passengerContent) {
-            <ul class="card-text mb-0">
-              <li>{{ localized(passengerContent.summary) || '—' }}</li>
-              @if (localized(passengerContent.reason); as value) {
-                <li>{{ value }}</li>
-              }
-              @if (localized(passengerContent.duration); as value) {
-                <li>{{ value }}</li>
-              }
-              @if (localized(passengerContent.description); as value) {
-                <li>{{ value }}</li>
-              }
-              @if (localized(passengerContent.consequence); as value) {
-                <li>{{ value }}</li>
-              }
-              @if (localized(passengerContent.recommendation); as value) {
-                <li>{{ value }}</li>
-              }
-              @if (localized(passengerContent.remark); as value) {
-                <li>{{ value }}</li>
-              }
-              @if (passengerContent.infoLinks.length > 0) {
-                <li>
-                  @for (link of passengerContent.infoLinks; track link.uri; let last = $last) {
-                    <a [href]="link.uri" target="_blank" rel="noopener noreferrer">{{ infoLinkLabel(link) }}</a>@if (!last) {, }
-                  }
-                </li>
-              }
-            </ul>
+            @let lines = detailLines(passengerContent, heading);
+            @if (lines.length > 0 || passengerContent.infoLinks.length > 0) {
+              <ul class="card-text mb-0">
+                @for (line of lines; track $index) {
+                  <li>{{ line }}</li>
+                }
+                @if (passengerContent.infoLinks.length > 0) {
+                  <li>
+                    @for (link of passengerContent.infoLinks; track link.uri; let last = $last) {
+                      <a [href]="link.uri" target="_blank" rel="noopener noreferrer">{{ infoLinkLabel(link) }}</a>@if (!last) {, }
+                    }
+                  </li>
+                }
+              </ul>
+            }
           } @else {
             <p class="text-secondary mb-0">No {{ textSize }} passenger information is available.</p>
           }
