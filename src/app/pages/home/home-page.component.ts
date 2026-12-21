@@ -97,11 +97,19 @@ export class HomePageComponent implements OnInit {
   }
 
   protected detailLines(content: PassengerTextContent, title: string): string[] {
+    const lines: string[] = [];
     const summary = this.localized(content.summary);
-    return [
-      // Skip the summary bullet when the card heading already shows the same text.
-      summary === title ? undefined : summary || '—',
-      
+
+    // Skip the summary bullet when the card heading already shows the same text.
+    if (summary !== title) {
+      if (summary) {
+        lines.push(summary);
+      } else {
+        lines.push('—');
+      }
+    }
+
+    const details = [
       // order of the bullet points
       this.localized(content.reason),
       this.localized(content.duration),
@@ -109,7 +117,15 @@ export class HomePageComponent implements OnInit {
       this.localized(content.consequence),
       this.localized(content.recommendation),
       this.localized(content.remark)
-    ].filter((line): line is string => Boolean(line));
+    ];
+
+    for (const detail of details) {
+      if (detail) {
+        lines.push(detail);
+      }
+    }
+
+    return lines;
   }
 
   protected localized(text: LocalizedText): string | undefined {
