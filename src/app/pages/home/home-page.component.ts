@@ -96,6 +96,22 @@ export class HomePageComponent implements OnInit {
     return message.situation.id;
   }
 
+  protected detailLines(content: PassengerTextContent, title: string): string[] {
+    const summary = this.localized(content.summary);
+    return [
+      // Skip the summary bullet when the card heading already shows the same text.
+      summary === title ? undefined : summary || '—',
+      
+      // order of the bullet points
+      this.localized(content.reason),
+      this.localized(content.duration),
+      this.localized(content.description),
+      this.localized(content.consequence),
+      this.localized(content.recommendation),
+      this.localized(content.remark)
+    ].filter((line): line is string => Boolean(line));
+  }
+
   protected localized(text: LocalizedText): string | undefined {
     return localizedValue(text, this.language);
   }
