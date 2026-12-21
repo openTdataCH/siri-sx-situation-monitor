@@ -96,6 +96,38 @@ export class HomePageComponent implements OnInit {
     return message.situation.id;
   }
 
+  protected detailLines(content: PassengerTextContent, title: string): string[] {
+    const lines: string[] = [];
+    const summary = this.localized(content.summary);
+
+    // Skip the summary bullet when the card heading already shows the same text.
+    if (summary !== title) {
+      if (summary) {
+        lines.push(summary);
+      } else {
+        lines.push('—');
+      }
+    }
+
+    const details = [
+      // order of the bullet points
+      this.localized(content.reason),
+      this.localized(content.duration),
+      this.localized(content.description),
+      this.localized(content.consequence),
+      this.localized(content.recommendation),
+      this.localized(content.remark)
+    ];
+
+    for (const detail of details) {
+      if (detail) {
+        lines.push(detail);
+      }
+    }
+
+    return lines;
+  }
+
   protected localized(text: LocalizedText): string | undefined {
     return localizedValue(text, this.language);
   }

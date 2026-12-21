@@ -157,6 +157,37 @@ describe('HomePageComponent', () => {
     expect(card?.textContent).not.toContain('Grosse Nachricht');
   });
 
+  for (const textSize of ['small', 'medium', 'large'] as const) {
+    it(`omits a summary matching the heading for ${textSize} text`, async () => {
+      const base = action('wanted-owner', { de: 'Nicht barrierefreier Zugang Root D4' });
+      const situation = {
+        id: 'matching-summary-situation',
+        version: 1,
+        planned: false,
+        publishingActions: [{
+          ...base,
+          content: {
+            [textSize]: {
+              ...base.content.large!,
+              reason: { de: 'Grund: Liftstörung' },
+              duration: { de: 'Dauer: Bis ca. 21:00' }
+            }
+          }
+        }]
+      } as unknown as PtSituation;
+      await configure('wanted-owner', completedStream(situation), 'de', textSize);
+
+      const fixture = TestBed.createComponent(HomePageComponent);
+      fixture.detectChanges();
+
+      const card = (fixture.nativeElement as HTMLElement).querySelector('.message-card');
+      expect(card?.querySelector('.card-title')?.textContent)
+        .toContain('Nicht barrierefreier Zugang Root D4');
+      expect(Array.from(card?.querySelectorAll('li') ?? [], (item) => item.textContent?.trim()))
+        .toEqual(['Grund: Liftstörung', 'Dauer: Bis ca. 21:00']);
+    });
+  }
+
   for (const textSize of [undefined, 'invalid']) {
     it(`defaults to large when text_size is ${textSize ?? 'missing'}`, async () => {
       const situation = situationWithTextSizes();
@@ -166,8 +197,9 @@ describe('HomePageComponent', () => {
       const fixture = TestBed.createComponent(HomePageComponent);
       fixture.detectChanges();
 
-      expect((fixture.nativeElement as HTMLElement).querySelector('.message-card')?.textContent)
-        .toContain('Grosse Nachricht');
+      const card = (fixture.nativeElement as HTMLElement).querySelector('.message-card');
+      expect(card?.querySelector('.card-title')?.textContent).toContain('Mittlere Nachricht');
+      expect(card?.querySelector('.card-text li')?.textContent?.trim()).toBe('Grosse Nachricht');
     });
   }
 
